@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4L Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070707;--panel:#0f0f10;--raise:#161617;--line:#232325;--txt:#ececee;--mut:#85858d;--acc:#8fb4ff;--ok:#3ddc97;--bad:#ff6b6b;--unk:#85858d;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;min-height:100vh}
+button,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:18px clamp(16px,4vw,40px);border-bottom:1px solid var(--line)}
+.logo{font:700 14px "JetBrains Mono",monospace;background:var(--txt);color:var(--bg);border-radius:6px;padding:4px 7px}
+header b{font-weight:600}
+header span{margin-left:auto;color:var(--mut);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;max-width:1180px;margin:0 auto;padding:32px clamp(16px,4vw,40px) 56px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+h1{font-size:clamp(26px,4vw,36px);font-weight:600;letter-spacing:-.02em;line-height:1.15;margin-bottom:6px}
+.sub{color:var(--mut);margin-bottom:20px;max-width:56ch}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;resize:vertical;min-height:84px;font:500 18px "JetBrains Mono",monospace;letter-spacing:.08em}
+textarea::placeholder{color:#44444a}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{background:none;border:0;padding:6px 12px;border-radius:7px;color:var(--mut);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--txt)}
+select{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+.btn{background:var(--raise);border:1px solid var(--line);border-radius:9px;padding:8px 14px;cursor:pointer;transition:border-color .15s}
+.btn:hover{border-color:#3a3a3e}
+.btn.main{background:var(--txt);color:var(--bg);border-color:var(--txt);font-weight:600;margin-left:auto}
+.btn:disabled{opacity:.5;cursor:default}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:28px 0 12px}
+.tools h2{font-size:16px;font-weight:600;margin-right:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.empty{color:var(--mut);padding:36px 0;text-align:center;border:1px dashed var(--line);border-radius:14px}
+#grid:not(:empty)+.empty{display:none}
+.rc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.tiles{display:flex;gap:5px}
+.tiles i{font:700 18px/1 "JetBrains Mono",monospace;font-style:normal;width:30px;height:38px;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);border-radius:7px}
+.copy{margin-left:auto;background:none;border:1px solid var(--line);border-radius:7px;padding:4px 10px;color:var(--mut);cursor:pointer;font-size:13px}
+.copy:hover{color:var(--txt);border-color:#3a3a3e}
+.pl{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.pl span{color:var(--mut)}
+.pl b{font-weight:500;display:flex;align-items:center;gap:7px}
+.pl b::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.available b{color:var(--ok)}.taken b{color:var(--bad)}.unknown b{color:var(--unk)}
+.loading b{color:var(--mut)}
+.loading b::before{width:11px;height:11px;background:none;border:2px solid var(--line);border-top-color:var(--acc);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.loading b::before{animation-duration:2s}}
+#grid[data-f=available] .rc:not([data-has~=available]),#grid[data-f=taken] .rc:not([data-has~=taken]){display:none}
+aside .box{position:sticky;top:16px}
+aside h2{font-size:16px;font-weight:600;display:flex;align-items:center}
+aside h2 button{margin-left:auto;background:none;border:0;color:var(--mut);cursor:pointer;font-size:13px}
+#hist{list-style:none;padding:0;margin-top:10px;max-height:60vh;overflow:auto}
+#hist li{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:8px;cursor:pointer}
+#hist li:hover{background:var(--raise)}
+#hist code{font:500 14px "JetBrains Mono",monospace}
+.dots{margin-left:auto;display:flex;gap:4px}
+.dots s{width:8px;height:8px;border-radius:50%;background:var(--unk)}
+.dots s.available{background:var(--ok)}.dots s.taken{background:var(--bad)}
+.note{color:var(--mut);font-size:13px;margin-top:10px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--raise);border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header><div class="logo">4L</div><b>Username Checker</b><span id="plat"></span></header>
+<main>
+<div>
+  <h1>Check 4-character usernames</h1>
+  <p class="sub">See what is free on Discord, Roblox and Minecraft. Results come straight from each platform. When a platform can’t be verified, you’ll see Unknown.</p>
+  <section class="box">
+    <textarea id="in" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="abcd x9k2 7vq1"></textarea>
+    <div class="bar">
+      <div class="seg" id="cs" role="group" aria-label="Characters">
+        <button aria-pressed="false" data-v="letters">Letters</button>
+        <button aria-pressed="false" data-v="numbers">Numbers</button>
+        <button aria-pressed="true" data-v="both">Both</button>
+      </div>
+      <select id="n" aria-label="How many to generate"><option>5</option><option selected>10</option><option>20</option><option>50</option></select>
+      <button class="btn" id="gen">Generate</button>
+      <button class="btn main" id="go">Check usernames</button>
+    </div>
+  </section>
+  <div class="tools">
+    <h2>Results <small id="prog" style="color:var(--mut);font-weight:400"></small></h2>
+    <div class="seg" id="fs" role="group" aria-label="Filter results">
+      <button aria-pressed="true" data-v="all">All</button>
+      <button aria-pressed="false" data-v="available">Available</button>
+      <button aria-pressed="false" data-v="taken">Taken</button>
+    </div>
+    <button class="btn" id="cpa">Copy available</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty">Enter usernames above, or generate some, then select Check usernames.</div>
+  <p class="note" id="note"></p>
+</div>
+<aside><div class="box"><h2>History <button id="clr">Clear</button></h2><ul id="hist"></ul></div></aside>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);
+const PL=[['discord','Discord'],['roblox','Roblox'],['minecraft','Minecraft']];
+const LBL={available:'Available',taken:'Taken',unknown:'Unknown',loading:'Checking'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let charset='both',busy=false,hist=[];
+try{hist=JSON.parse(localStorage.getItem('h4l')||'[]')}catch{}
+const saveHist=()=>{try{localStorage.setItem('h4l',JSON.stringify(hist))}catch{}};
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)};
+const fail=(u,n)=>({username:u,results:Object.fromEntries(PL.map(([k])=>[k,{status:'unknown',note:n}]))});
+
+function card(u,d){
+  const has=d?[...new Set(PL.map(([k])=>d.results[k].status))].join(' '):'';
+  return `<div class="rc" id="c-${u}" data-has="${has}"><div class="top"><div class="tiles" aria-label="${u}">${[...u].map(c=>`<i>${c}</i>`).join('')}</div><button class="copy" data-copy="${u}">Copy</button></div>${PL.map(([k,n])=>{const r=d?d.results[k]:{status:'loading'};return `<div class="pl ${r.status}" title="${esc(r.note)}"><span>${n}</span><b>${LBL[r.status]}</b></div>`}).join('')}</div>`;
+}
+function parse(){
+  const raw=[...new Set($('#in').value.toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+  const bad=raw.find(u=>!/^[a-z0-9]{4}$/.test(u)||(charset==='letters'&&/\d/.test(u))||(charset==='numbers'&&/\D/.test(u)));
+  if(bad){toast(`“${bad.slice(0,12)}” isn’t a valid 4-character ${charset==='both'?'username':charset==='letters'?'letters-only username':'numbers-only username'}.`);return null}
+  if(!raw.length){toast('Enter at least one username.');return null}
+  if(raw.length>100){toast('Check up to 100 at a time.');return null}
+  return raw;
+}
+async function one(u){
+  try{
+    const r=await fetch('/api/check/'+u);
+    if(r.status===429){toast('Rate limit reached. Wait a minute and check again.');return fail(u,'Rate limited')}
+    const j=await r.json();return r.ok?j:fail(u,j.error)
+  }catch{return fail(u,'Network error')}
+}
+async function run(){
+  if(busy)return;const names=parse();if(!names)return;
+  busy=true;$('#go').disabled=true;
+  names.slice().reverse().forEach(u=>{const old=$('#c-'+u),h=card(u,null);old?old.outerHTML=h:$('#grid').insertAdjacentHTML('afterbegin',h)});
+  const q=[...names];let done=0;const tick=()=>$('#prog').textContent=`${done} of ${names.length} checked`;tick();
+  const worker=async()=>{while(q.length){const u=q.shift(),d=await one(u);$('#c-'+u).outerHTML=card(u,d);addHist(u,d);done++;tick()}};
+  await Promise.all([worker(),worker()]);
+  busy=false;$('#go').disabled=false;
+}
+function addHist(u,d){
+  hist=hist.filter(h=>h.u!==u);
+  hist.unshift({u,s:PL.map(([k])=>d.results[k].status),t:Date.now()});
+  hist=hist.slice(0,40);saveHist();renderHist();
+}
+function renderHist(){
+  $('#hist').innerHTML=hist.length?hist.map(h=>`<li data-u="${esc(h.u)}"><code>${esc(h.u)}</code><span class="dots">${h.s.map(s=>`<s class="${esc(s)}"></s>`).join('')}</span></li>`).join(''):'<li style="cursor:default;color:var(--mut)">Nothing checked yet.</li>';
+}
+async function copy(t){
+  try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}
+  toast(`Copied ${t.includes('\n')?'list':t}`);
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-copy]');if(c)copy(c.dataset.copy);
+  const h=e.target.closest('#hist li[data-u]');if(h){$('#in').value=h.dataset.u;$('#in').focus()}
+});
+$('#cs').onclick=e=>{const b=e.target.closest('button');if(!b)return;charset=b.dataset.v;[...$('#cs').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('#fs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#grid').dataset.f=b.dataset.v;[...$('#fs').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('#go').onclick=run;
+$('#in').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))run()});
+$('#gen').onclick=async()=>{
+  try{const r=await fetch(`/api/generate?count=${$('#n').value}&charset=${charset}`);const j=await r.json();
+    if(!r.ok)throw 0;$('#in').value=j.usernames.join(' ');$('#in').focus()}catch{toast('Couldn’t generate usernames. Try again.')}
+};
+$('#cpa').onclick=()=>{
+  const list=[...document.querySelectorAll('.rc[data-has~=available]')].map(c=>c.id.slice(2));
+  list.length?copy(list.join('\n')):toast('No available usernames in the results yet.')
+};
+$('#clr').onclick=()=>{hist=[];saveHist();renderHist()};
+renderHist();
+fetch('/api/health').then(r=>r.json()).then(j=>{
+  const p=j.platforms;
+  $('#plat').textContent=`Roblox ${p.roblox} · Minecraft ${p.minecraft} · Discord ${p.discord}`;
+  if(p.discord==='unavailable')$('#note').textContent='Discord has no public availability API, so Discord always shows Unknown unless the server enables its unofficial check.';
+  else $('#note').textContent='Discord results use an unofficial endpoint and may be unreliable.';
+}).catch(()=>{$('#plat').textContent='Backend offline'});
+</script>
+</body>
+</html>
